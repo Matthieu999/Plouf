@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Plouf – Jeux (Échecs, Dames, Morpion, Bataille navale)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e3c72, #2a5298 40%, #0b1020 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    h1 {
+      margin: 8px 0 4px;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 13px;
+      opacity: 0.8;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .menu {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .menu button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+    .menu button.active {
+      background: #ffcc00;
+      color: #000;
+      font-weight: 600;
+    }
+    .game-container {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      backdrop-filter: blur(10px);
+    }
+    .game-title {
+      font-size: 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .status {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    .board {
+      display: grid;
+      margin-top: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .square {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .square:active {
+      transform: scale(0.96);
+    }
+    .light { background: #f0d9b5; }
+    .dark { background: #b58863; }
+    .square.selected {
+      outline: 3px solid #ffcc00;
+      outline-offset: -3px;
+    }
+    .king-check {
+      animation: kingCheck 0.4s ease-in-out 0s 3 alternate;
+    }
+    @keyframes kingCheck {
+      from { background-color: #ff0000; }
+      to { background-color: #f0d9b5; }
+    }
+    .end-flash {
+      animation: endFlash 0.5s ease-in-out 0s 4 alternate;
+    }
+    @keyframes endFlash {
+      from { box-shadow: 0 0 20px 5px #00ff88; }
+      to { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    /* Dames */
+    .checker-piece {
+      width: 70%;
+      height: 70%;
+      border-radius: 50%;
+      border: 2px solid #000;
+    }
+    .checker-white { background: #fff; }
+    .checker-black { background: #000; }
+    .checker-king {
+      box-shadow: 0 0 10px 3px #ffcc00;
+      position: relative;
+    }
+    .checker-king::after {
+      content: "★";
+      position: absolute;
+      color: #ffcc00;
+      font-size: 18px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .promotion-anim {
+      animation: promo 0.5s ease-in-out 0s 3 alternate;
+    }
+    @keyframes promo {
+      from { transform: scale(0.8); box-shadow: 0 0 0 0 #ffcc00; }
+      to { transform: scale(1.1); box-shadow: 0 0 15px 5px #ffcc00; }
+    }
+
+    /* Morpion */
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .ttt-cell {
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      cursor: pointer;
+    }
+    .ttt-cell:active {
+      transform: scale(0.96);
+    }
+    .ttt-win {
+      animation: tttWin 0.4s ease-in-out 0s 4 alternate;
+    }
+    @keyframes tttWin {
+      from { background-color: #00ff88; }
+      to { background-color: rgba(255,255,255,0.1); }
+    }
+
+    .controls {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .controls button {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    /* Bataille navale */
+    .bship-modes {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .bship-modes button {
+      border-radius: 999px;
+      border: none;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+    .bship-modes button.active {
+      background: #ffcc00;
+      color: #000;
+      font-weight: 600;
+    }
+    .bship-boards {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .bship-board-wrapper {
+      flex: 1 1 150px;
+    }
+    .bship-label {
+      font-size: 11px;
+      opacity: 0.9;
+      margin-bottom: 2px;
+    }
+    .bship-board {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .bship-cell {
+      aspect-ratio: 1 / 1;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: #0b2340;
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+    }
+    .bship-cell:active {
+      transform: scale(0.95);
+    }
+    .bship-water { background: #0b2340; }
+    .bship-ship { background: #345; }
+    .bship-hit { background: #ff4444; }
+    .bship-miss { background: #1b3b60; }
+    .bship-sunk {
+      background: #ff8800;
+      animation: sunkFlash 0.4s ease-in-out 0s 4 alternate;
+    }
+    @keyframes sunkFlash {
+      from { box-shadow: 0 0 10px 3px #ff8800; }
+      to { box-shadow: 0 0 0 0 transparent; }
+    }
+    .bship-info {
+      font-size: 11px;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <h1>Plouf</h1>
+  <div class="subtitle">Échecs • Dames • Morpion • Bataille navale</div>
+
+  <div class="menu">
+    <button id="btn-chess" class="active">♟ Échecs</button>
+    <button id="btn-checkers">⛀ Dames</button>
+    <button id="btn-ttt">⭕ Morpion</button>
+    <button id="btn-bship">🚢 Bataille navale</button>
+  </div>
+
+  <div class="game-container">
+    <!-- Échecs -->
+    <div id="game-chess">
+      <div class="game-title">
+        <span>Jeu d’échecs</span>
+        <span class="status" id="chess-status">Trait aux Blancs</span>
+      </div>
+      <div class="board" id="chess-board" style="grid-template-columns: repeat(8, 1fr);"></div>
+      <div class="controls">
+        <button onclick="resetChess()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- Dames -->
+    <div id="game-checkers" style="display:none;">
+      <div class="game-title">
+        <span>Jeu de dames</span>
+        <span class="status" id="checkers-status">Trait aux Blancs</span>
+      </div>
+      <div class="board" id="checkers-board" style="grid-template-columns: repeat(8, 1fr);"></div>
+      <div class="controls">
+        <button onclick="resetCheckers()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- Morpion -->
+    <div id="game-ttt" style="display:none;">
+      <div class="game-title">
+        <span>Morpion</span>
+        <span class="status" id="ttt-status">Tour de X</span>
+      </div>
+      <div class="ttt-board" id="ttt-board"></div>
+      <div class="controls">
+        <button onclick="resetTTT()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <!-- Bataille navale -->
+    <div id="game-bship" style="display:none;">
+      <div class="game-title">
+        <span>Bataille navale</span>
+        <span class="status" id="bship-status">Choisis un mode</span>
+      </div>
+
+      <div class="bship-modes">
+        <button id="bship-mode-solo">Solo vs Ordi</button>
+        <button id="bship-mode-duo">2 joueurs</button>
+      </div>
+
+      <!-- SOLO -->
+      <div id="bship-solo" style="display:none;">
+        <div class="bship-boards">
+          <div class="bship-board-wrapper">
+            <div class="bship-label">Ta flotte</div>
+            <div class="bship-board" id="bship-solo-player"></div>
+          </div>
+          <div class="bship-board-wrapper">
+            <div class="bship-label">Grille de tir (ordi)</div>
+            <div class="bship-board" id="bship-solo-enemy"></div>
+          </div>
+        </div>
+        <div class="bship-info" id="bship-solo-info">
+          Place automatique des bateaux. Clique sur la grille de l’ennemi pour tirer.
+        </div>
+        <div class="controls">
+          <button onclick="resetBshipSolo()">Réinitialiser solo</button>
+        </div>
+      </div>
+
+      <!-- DUO -->
+      <div id="bship-duo" style="display:none;">
+        <div class="bship-boards">
+          <div class="bship-board-wrapper">
+            <div class="bship-label">Grille Joueur 1</div>
+            <div class="bship-board" id="bship-duo-p1"></div>
+          </div>
+          <div class="bship-board-wrapper">
+            <div class="bship-label">Grille Joueur 2</div>
+            <div class="bship-board" id="bship-duo-p2"></div>
+          </div>
+        </div>
+        <div class="bship-info" id="bship-duo-info">
+          Les bateaux sont placés automatiquement. Joueur 1 et Joueur 2 tirent à tour de rôle.
+        </div>
+        <div class="controls">
+          <button onclick="resetBshipDuo()">Réinitialiser 2 joueurs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOC 2 : tout le JavaScript arrive ici -->
+  <script>
